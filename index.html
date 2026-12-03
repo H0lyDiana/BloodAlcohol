@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血酒精浓度 · 动态计算表</title>
+<style>
+/* ============ 设计变量 ============ */
+:root{
+  --bg:#090c11;
+  --s1:#111621;
+  --s2:#171e2a;
+  --s3:#1d2534;
+  --line:rgba(255,255,255,.07);
+  --line-2:rgba(255,255,255,.12);
+  --text:#eaf0f8;
+  --text-2:#a3b3c8;
+  --text-3:#66768d;
+  --accent:#2dd4bf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{
+  background:
+    radial-gradient(1000px 560px at 6% -12%, rgba(45,212,191,.10), transparent 62%),
+    radial-gradient(820px 460px at 96% -6%, rgba(96,165,250,.08), transparent 58%),
+    var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.55;min-height:100vh;
+  padding:26px 18px 68px;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.wrap{max-width:1180px;margin:0 auto}
+
+/* ============ 布局 ============ */
+.grid{display:grid;grid-template-columns:404px 1fr;gap:18px;align-items:start}
+.grid > div{min-width:0}
+
+/* ============ 卡片 ============ */
+.card{
+  background:var(--s1);border:1px solid var(--line);border-radius:18px;
+  padding:22px;box-shadow:0 24px 48px -40px rgba(0,0,0,.9);
+}
+.card + .card{margin-top:18px}
+.card-head{margin-bottom:18px}
+.card-head h2{
+  font-size:14px;font-weight:600;letter-spacing:.2px;
+  display:flex;align-items:center;gap:9px;
+}
+.card-head h2::before{
+  content:"";width:3px;height:14px;border-radius:2px;
+  background:linear-gradient(180deg,#5eead4,#3b82f6);
+  box-shadow:0 0 10px rgba(45,212,191,.45);
+}
+.card-head p{font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.6}
+
+/* ============ 输入字段 ============ */
+.field{margin-bottom:22px}
+.field:last-child{margin-bottom:0}
+.field-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px}
+.field-top label{font-size:13.5px;color:var(--text-2);font-weight:500}
+.num-wrap{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.num-wrap input[type=number]{
+  width:78px;background:var(--s3);border:1px solid var(--line);
+  color:var(--text);font-family:inherit;font-size:15px;font-weight:600;
+  padding:6px 10px;border-radius:10px;text-align:right;
+  font-variant-numeric:tabular-nums;outline:none;
+  transition:border-color .16s,background .16s;
+}
+.num-wrap input[type=number]:focus{border-color:rgba(45,212,191,.6);background:#222b3b}
+.num-wrap span{font-size:11.5px;color:var(--text-3);min-width:28px}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:6px;
+  border-radius:4px;background:var(--s3);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(180deg,#7ff0df,#14b8a6);
+  border:3px solid #0a0e14;
+  box-shadow:0 0 0 1px rgba(45,212,191,.4),0 4px 12px rgba(0,0,0,.55);
+  transition:box-shadow .16s,transform .12s;
+}
+input[type=range]::-webkit-slider-thumb:active{transform:scale(1.12)}
+input[type=range]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;border:3px solid #0a0e14;
+  background:#2dd4bf;box-shadow:0 0 0 1px rgba(45,212,191,.4);
+}
+
+.seg{display:flex;gap:4px;background:var(--s3);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{
+  flex:1;background:transparent;border:0;color:var(--text-2);
+  font-family:inherit;font-size:13px;padding:9px 0;border-radius:9px;
+  cursor:pointer;transition:background .18s,color .18s,box-shadow .18s;font-weight:500;
+}
+.seg button.on{background:#22303f;color:#5eead4;box-shadow:inset 0 0 0 1px rgba(45,212,191,.3)}
+
+/* ============ 结果 ============ */
+.result-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.bac-label{font-size:11.5px;color:var(--text-3);letter-spacing:.6px;margin-bottom:4px}
+.bac-block{display:flex;align-items:flex-end;gap:11px}
+.bac-value{
+  font-size:62px;font-weight:700;line-height:.9;letter-spacing:-3px;
+  font-variant-numeric:tabular-nums;transition:color .3s ease;
+  text-shadow:0 0 40px currentColor;
+}
+.bac-side{padding-bottom:8px}
+.bac-unit{font-size:15px;color:#9db2c9;font-weight:600}
+.bac-mg{font-size:11.5px;color:var(--text-3);margin-top:3px;font-variant-numeric:tabular-nums}
+.badge{
+  font-size:12.5px;font-weight:600;padding:8px 16px;border-radius:999px;
+  border:1px solid currentColor;white-space:nowrap;
+  transition:color .3s,background .3s;
+}
+.desc{
+  font-size:12.5px;color:var(--text-2);line-height:1.75;margin-top:16px;
+  padding-left:12px;border-left:2px solid #253348;
+}
+
+/* ============ 刻度条 ============ */
+.gauge{margin:26px 0 4px;position:relative;padding-top:24px}
+.gauge-track{
+  height:11px;border-radius:7px;position:relative;
+  background:linear-gradient(90deg,
+    #38bdf8 0%, #34d399 4%, #facc15 19%, #fb923c 21%,
+    #f87171 36%, #ef4444 37.6%, #b91c1c 62%, #7f1d1d 88%, #39060f 100%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.4);
+}
+.gauge-marker{
+  position:absolute;top:15px;width:2.5px;height:24px;border-radius:3px;
+  background:#fff;box-shadow:0 0 14px rgba(255,255,255,.9),0 0 4px #fff;
+  transition:left .22s cubic-bezier(.4,0,.2,1);transform:translateX(-1.25px);
+}
+.gauge-marker::before{
+  content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+  border-left:5.5px solid transparent;border-right:5.5px solid transparent;
+  border-top:7px solid #fff;
+}
+.gauge-ticks{position:relative;height:17px;margin-top:9px}
+.gauge-ticks i{
+  position:absolute;font-size:10px;color:var(--text-3);font-style:normal;
+  transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.gauge-ticks i::before{
+  content:"";position:absolute;left:50%;top:-8px;width:1px;height:4px;
+  background:#2c3a4e;transform:translateX(-50%);
+}
+.gauge-ticks i em,.dose-ticks i em{font-style:normal;margin-left:3px;opacity:.8}
+
+/* ============ 三格指标 ============ */
+.metrics{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  margin-top:20px;background:var(--s2);border-radius:14px;overflow:hidden;
+}
+.metric{padding:13px 11px;min-width:0;position:relative}
+.metric + .metric::before{
+  content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:var(--line);
+}
+.metric span{display:block;font-size:10.5px;color:var(--text-3);white-space:nowrap;letter-spacing:.2px}
+.metric b{
+  display:block;font-size:14px;font-weight:650;margin-top:5px;
+  font-variant-numeric:tabular-nums;letter-spacing:-.2px;line-height:1.3;
+  transition:color .3s ease;
+}
+.metric small{display:block;font-size:10px;color:#4d5d72;margin-top:4px;line-height:1.45}
+
+/* ============ 细分数据 ============ */
+.details{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px 26px;
+  margin-top:16px;padding-top:15px;border-top:1px solid var(--line);
+}
+.detail{display:flex;align-items:baseline;gap:9px;min-width:0}
+.detail dt{font-size:11px;color:var(--text-3);white-space:nowrap}
+.detail dd{
+  font-size:12px;font-weight:650;color:#bfd0e2;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+
+/* ============ 毒理评估 ============ */
+.dose{position:relative;padding-top:22px;margin:22px 0 6px}
+.dose-track{
+  height:11px;border-radius:7px;position:relative;
+  background:linear-gradient(90deg,
+    #1d4ed8 0%, #0ea5e9 8%, #22d3ee 16%, #34d399 27%,
+    #facc15 38%, #fb923c 46%, #ef4444 66%, #b91c1c 86%, #450a0a 100%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.4);
+}
+.dose-marker{
+  position:absolute;top:13px;width:2.5px;height:24px;border-radius:3px;
+  background:#fff;box-shadow:0 0 14px rgba(255,255,255,.9),0 0 4px #fff;
+  transition:left .22s cubic-bezier(.4,0,.2,1);transform:translateX(-1.25px);
+}
+.dose-marker::before{
+  content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+  border-left:5.5px solid transparent;border-right:5.5px solid transparent;
+  border-top:7px solid #fff;
+}
+.dose-ticks{position:relative;height:17px;margin-top:9px}
+.dose-ticks i{
+  position:absolute;transform:translateX(-50%);white-space:nowrap;font-style:normal;
+  font-size:10px;color:var(--text-3);font-variant-numeric:tabular-nums;
+}
+.dose-ticks i::before{
+  content:"";position:absolute;left:50%;top:-8px;width:1px;height:4px;
+  background:#2c3a4e;transform:translateX(-50%);
+}
+.pharm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:20px}
+.ph{background:var(--s2);border-radius:12px;padding:13px 12px;position:relative;overflow:hidden}
+.ph span{display:block;font-size:10.5px;color:var(--text-3)}
+.ph b{
+  display:block;font-size:15px;font-weight:650;margin-top:6px;
+  color:#dce8f6;font-variant-numeric:tabular-nums;letter-spacing:-.3px;
+  transition:color .3s ease;
+}
+.ph small{display:block;font-size:10px;color:#4d5d72;margin-top:4px;line-height:1.45}
+.pharm-note{
+  margin-top:15px;font-size:11.5px;line-height:1.75;color:#93a7be;
+  padding:12px 14px;background:var(--s2);border-left:2px solid #ef4444;
+  border-radius:10px;transition:border-color .3s ease;
+}
+
+/* ============ 曲线 ============ */
+.curve-wrap{margin-top:2px}
+svg{display:block;width:100%;height:auto}
+#curve{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.figure-note{
+  margin-top:12px;font-size:10.5px;color:#4d5d72;line-height:1.7;
+  padding-left:10px;border-left:1px solid #1d2836;
+}
+
+/* ============ 底部 tab ============ */
+@media(min-width:901px){.tabbar{display:none}}
+.tabbar button svg{
+  width:21px;height:21px;stroke:currentColor;fill:none;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  display:block;margin:0 auto 3px;
+}
+.tabcard-hidden{display:none!important}
+
+/* ============ 断点：单列 + tab ============ */
+@media(max-width:900px){
+  .grid{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+  .grid > div{display:contents}
+  .card + .card{margin-top:0}
+  .c-input{order:1}
+  .c-result{order:2}
+  .c-curve{order:3}
+  .c-pharm{order:4}
+
+  .tabbar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:4px;
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(9,12,17,.9);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+    backdrop-filter:blur(20px) saturate(180%);
+    border-top:1px solid var(--line);
+  }
+  .tabbar button{
+    flex:1;background:transparent;border:0;color:var(--text-3);
+    font-family:inherit;font-size:10.5px;letter-spacing:.4px;
+    padding:8px 0 7px;border-radius:12px;cursor:pointer;
+    transition:color .18s ease,background .18s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .tabbar button.on{color:#5eead4;background:rgba(45,212,191,.1)}
+  body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+}
+
+/* ============ 断点：手机 ============ */
+@media(max-width:680px){
+  body{padding:14px 14px calc(94px + env(safe-area-inset-bottom))}
+  .card{padding:18px;border-radius:16px}
+  .card-head{margin-bottom:16px}
+  .card-head h2{font-size:13.5px}
+  .card-head p{font-size:11.5px}
+
+  .field{margin-bottom:24px}
+  .field-top{margin-bottom:12px}
+  .field-top label{font-size:14px}
+  .num-wrap input[type=number]{width:84px;font-size:16px;padding:8px 10px}
+  .num-wrap span{font-size:12px}
+
+  input[type=range]{
+    height:24px;border-radius:0;
+    background:linear-gradient(var(--s3),var(--s3)) center/100% 6px no-repeat;
+  }
+  input[type=range]::-webkit-slider-thumb{width:26px;height:26px;border-width:3px}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-width:3px}
+
+  .seg button{padding:12px 0;font-size:14px}
+
+  .bac-value{font-size:54px;letter-spacing:-2.5px}
+  .bac-label{font-size:12px}
+  .badge{font-size:12px;padding:7px 14px}
+  .desc{font-size:13px;line-height:1.7;margin-top:14px}
+
+  .gauge{margin-top:22px}
+  .gauge-ticks i,.dose-ticks i{font-size:9.5px}
+  .gauge-ticks i em{display:none}
+
+  .metrics{margin-top:18px}
+  .metric{padding:11px 9px}
+  .metric span{font-size:10px}
+  .metric b{font-size:13px}
+  .metric small{font-size:9.5px}
+
+  .details{gap:8px 16px}
+  .detail dt{font-size:10.5px}
+  .detail dd{font-size:11.5px}
+
+  .pharm-note{font-size:11.5px}
+  .figure-note{font-size:10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="grid">
+
+    <!-- ============ 输入 ============ -->
+    <div>
+      <section class="card c-input" data-tab="input">
+        <div class="card-head">
+          <h2>输入参数</h2>
+          <p>拖动滑块，或直接点数字输入</p>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="volNum">酒量（摄入体积）</label>
+            <div class="num-wrap">
+              <input type="number" id="volNum" value="330" min="10" max="5000" step="10" inputmode="numeric">
+              <span>ml</span>
+            </div>
+          </div>
+          <input type="range" id="volRange" min="10" max="5000" step="10" value="330">
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="abvNum">酒精度数</label>
+            <div class="num-wrap">
+              <input type="number" id="abvNum" value="5" min="0.5" max="75" step="0.5" inputmode="decimal">
+              <span>%vol</span>
+            </div>
+          </div>
+          <input type="range" id="abvRange" min="0.5" max="75" step="0.5" value="5">
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="wtNum">体重</label>
+            <div class="num-wrap">
+              <input type="number" id="wtNum" value="70" min="35" max="180" step="1" inputmode="numeric">
+              <span>kg</span>
+            </div>
+          </div>
+          <input type="range" id="wtRange" min="35" max="180" step="1" value="70">
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="dmNum">饮酒时长（分次慢饮）</label>
+            <div class="num-wrap">
+              <input type="number" id="dmNum" value="60" min="1" max="360" step="5" inputmode="numeric">
+              <span>min</span>
+            </div>
+          </div>
+          <input type="range" id="dmRange" min="1" max="360" step="5" value="60">
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <div class="field-top">
+            <label>生理性别（决定分布系数 r）</label>
+          </div>
+          <div class="seg" id="sexSeg">
+            <button class="on" data-r="0.68">男 · r=0.68</button>
+            <button data-r="0.55">女 · r=0.55</button>
+          </div>
+        </div>
+      </section>
+      <!-- ============ 毒理评估 ============ -->
+      <section class="card c-pharm" data-tab="pharm">
+        <div class="card-head">
+          <h2>毒理评估 · LD₅₀</h2>
+          <p>把摄入量折算为每公斤体重剂量，与乙醇半数致死量比对（人 LD₅₀ 取 7.0 g/kg，文献区间 5–8）</p>
+        </div>
+
+        <div class="dose">
+          <div class="dose-track"></div>
+          <div class="dose-marker" id="doseMarker" style="left:0%"></div>
+          <div class="dose-ticks">
+            <i style="left:18.75%">1.5<em>中毒</em></i>
+            <i style="left:37.5%">3.0<em>重度</em></i>
+            <i style="left:62.5%">5.0<em>危险</em></i>
+            <i style="left:87.5%">7.0<em>LD₅₀</em></i>
+          </div>
+        </div>
+
+        <div class="pharm-grid">
+          <div class="ph">
+            <span>摄入乙醇</span>
+            <b id="pMass">13.0 g</b>
+            <small id="pDose">0.19 g/kg 体重</small>
+          </div>
+          <div class="ph">
+            <span>剂量 / LD₅₀</span>
+            <b id="pRatio">2.7%</b>
+            <small id="pMargin">安全边际 37×</small>
+          </div>
+          <div class="ph">
+            <span>理论峰值 Cmax</span>
+            <b id="pCmax">0.27 ‰</b>
+            <small>慢饮 + 吸收时滞 + F=0.85</small>
+          </div>
+          <div class="ph">
+            <span>LD₅₀ 当量体积</span>
+            <b id="pLdVol">12.4 L</b>
+            <small id="pLdNote">同款酒喝到这个量</small>
+          </div>
+        </div>
+
+        <p class="pharm-note" id="pharmNote"></p>
+      </section>
+
+    </div>
+
+    <!-- ============ 结果 ============ -->
+    <div>
+      <section class="card c-result" data-tab="result">
+        <div class="card-head">
+          <h2>计算结果</h2>
+        </div>
+
+        <div class="result-top">
+          <div>
+            <div class="bac-label">血酒精浓度 BAC</div>
+            <div class="bac-block">
+              <div class="bac-value" id="bacValue">0.00</div>
+              <div class="bac-side">
+                <div class="bac-unit">‰ 血液酒精</div>
+                <div class="bac-mg" id="bacMg">0 mg/100mL</div>
+              </div>
+            </div>
+          </div>
+          <div class="badge" id="statusBadge">清醒</div>
+        </div>
+
+        <p class="desc" id="statusDesc"></p>
+
+        <div class="gauge">
+          <div class="gauge-track"></div>
+          <div class="gauge-marker" id="gaugeMarker" style="left:0%"></div>
+          <div class="gauge-ticks">
+            <i style="left:5%">0.20<em>酒驾</em></i>
+            <i style="left:20%">0.80<em>醉驾</em></i>
+            <i style="left:37.5%">1.50<em>中毒</em></i>
+            <i style="left:87.5%">3.50<em>致命</em></i>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <span>中毒浓度</span>
+            <b id="intoxLevel">未达</b>
+            <small id="intoxSub">阈值 1.50 ‰</small>
+          </div>
+          <div class="metric">
+            <span>完全清醒</span>
+            <b id="tSober">—</b>
+            <small>血液酒精降至 0</small>
+          </div>
+          <div class="metric">
+            <span>可合法驾车</span>
+            <b id="tDrive">—</b>
+            <small>降至 0.20 ‰ 以下</small>
+          </div>
+        </div>
+
+        <dl class="details">
+          <div class="detail"><dt>峰值浓度</dt><dd id="dPeak">—</dd></div>
+          <div class="detail"><dt>达峰时刻</dt><dd id="dPeakT">—</dd></div>
+          <div class="detail"><dt>摄入纯乙醇</dt><dd id="dMass">—</dd></div>
+          <div class="detail"><dt>血中存量</dt><dd id="dBody">—</dd></div>
+        </dl>
+      </section>
+
+
+      <!-- ============ 曲线 ============ -->
+      <section class="card c-curve" data-tab="result">
+        <div class="card-head">
+          <h2>代谢曲线</h2>
+          <p>匀速慢饮期间浓度持续爬升，饮毕后按 0.15 ‰/h 线性下降；在图上左右拖动即可改变时刻</p>
+        </div>
+        <div class="curve-wrap">
+          <svg id="curve" viewBox="0 0 820 340" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+</div>
+
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-tab="input"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg>输入</button>
+  <button data-tab="result"><svg viewBox="0 0 24 24"><path d="M3.5 18a8.5 8.5 0 1 1 17 0"/><path d="M12 17.6l4.6-5.1"/></svg>结果</button>
+  <button data-tab="pharm"><svg viewBox="0 0 24 24"><path d="M12 3.8 20.8 19H3.2z"/><path d="M12 9.2v4.3M12 16.9v.1"/></svg>毒理</button>
+</nav>
+
+<script>
+(function () {
+  'use strict';
+
+  var RATE    = 0.15;   // 零级消除速率 ‰/h
+  var TAU     = 0.5;    // 乙醇吸收滞后 h（空腹约 0.3、餐后 1.0）
+  var DENSITY = 0.789;  // 乙醇密度 g/ml
+  var F_BIO   = 0.85;   // 口服生物利用度
+  var LD50    = 7.0;    // 人经口半数致死量 g/kg
+  var DOSE_MAX = 8.0;   // 剂量标尺上限 g/kg
+  var DRIVE   = 0.20;   // 酒驾线 ‰
+  var DRUNK   = 0.80;   // 醉驾线 ‰
+  var INTOX   = 1.50;   // 中毒阈值 ‰
+  var DEADLY  = 3.50;   // 致死区间 ‰
+  var GAUGE_MAX = 4.0;
+
+  var state = { volume: 330, abv: 5, weight: 70, r: 0.68, hours: 1, drinkMin: 60 };
+
+  var STATUS = [
+    { max: 0.05, label: '清醒',     color: '#38bdf8', desc: '血液酒精浓度极低，几乎无生理影响，反应速度与平常无异。' },
+    { max: 0.20, label: '微醺',     color: '#34d399', desc: '身心放松、情绪略高，反应时间开始轻微延长，对精细动作的把握变差。' },
+    { max: 0.50, label: '酒驾',     color: '#facc15', desc: '已超过中国饮酒驾驶标准（0.20‰）。判断力与协调性下降，注意力范围收窄，禁止驾车。' },
+    { max: 0.80, label: '醉驾临界', color: '#fb923c', desc: '逼近醉酒驾驶标准（0.80‰）。语言开始含糊，平衡感与距离感明显变差。' },
+    { max: 1.50, label: '醉酒',     color: '#f87171', desc: '已达到醉驾标准。共济失调、恶心呕吐风险上升，需要有人看护，避免独处。' },
+    { max: 2.50, label: '中度中毒', color: '#ef4444', desc: '进入急性酒精中毒区间。意识模糊、体温下降、可能出现呕吐误吸，应尽快就医。' },
+    { max: 3.50, label: '重度中毒', color: '#dc2626', desc: '呼吸抑制、低血糖、昏迷风险极高，属于急症，请立即呼叫急救。' },
+    { max: Infinity, label: '致命风险', color: '#991b1b', desc: '超过致死浓度区间，可能因呼吸中枢麻痹而死亡，必须立即抢救。' }
+  ];
+
+  // ---------- 计算 ----------
+  function totalEthanol() {
+    return state.volume * (state.abv / 100) * DENSITY;   // 摄入纯乙醇 g
+  }
+  function kGram() {
+    return F_BIO / (state.r * state.weight);             // 每克乙醇对应的 ‰
+  }
+  function drinkHours() {
+    return Math.max(1, state.drinkMin) / 60;             // 饮酒时长 h
+  }
+  // 匀速慢饮 + 吸收滞后 τ + 零级消除
+  function bacAt(t) {
+    var td = drinkHours();
+    var te = Math.max(0, t - TAU);          // 有效吸收时间
+    if (te <= 0) return 0;
+    var rate = totalEthanol() / td;         // g/h 摄入速率
+    var intake = rate * Math.min(te, td);   // 已吸收乙醇 g
+    return Math.max(0, intake * kGram() - RATE * te);
+  }
+  function peakTime() { return TAU + drinkHours(); }
+  function peakBAC()  { return bacAt(peakTime()); }
+  function currentBAC() { return bacAt(state.hours); }
+  function statusOf(bac) {
+    for (var i = 0; i < STATUS.length; i++) {
+      if (bac < STATUS[i].max) return STATUS[i];
+    }
+    return STATUS[STATUS.length - 1];
+  }
+
+  // ---------- 格式化 ----------
+  function fmtDur(h) {
+    if (!isFinite(h) || h <= 0.0001) return '现在';
+    var m = Math.round(h * 60);
+    if (m < 1) return '不到 1 分钟';
+    var H = Math.floor(m / 60), M = m % 60;
+    if (H === 0) return '约 ' + M + ' 分钟';
+    return '约 ' + H + ' 小时' + (M ? ' ' + M + ' 分' : '');
+  }
+
+  // ---------- DOM ----------
+  var el = {
+    volNum:  document.getElementById('volNum'),
+    volRange:document.getElementById('volRange'),
+    abvNum:  document.getElementById('abvNum'),
+    abvRange:document.getElementById('abvRange'),
+    wtNum:   document.getElementById('wtNum'),
+    wtRange: document.getElementById('wtRange'),
+    dmNum:   document.getElementById('dmNum'),
+    dmRange: document.getElementById('dmRange'),
+    sexSeg:  document.getElementById('sexSeg'),
+    bacValue:document.getElementById('bacValue'),
+    bacMg:   document.getElementById('bacMg'),
+    badge:   document.getElementById('statusBadge'),
+    desc:    document.getElementById('statusDesc'),
+    marker:  document.getElementById('gaugeMarker'),
+    intox:   document.getElementById('intoxLevel'),
+    intoxSub:document.getElementById('intoxSub'),
+    tSober:  document.getElementById('tSober'),
+    tDrive:  document.getElementById('tDrive'),
+    dPeak:   document.getElementById('dPeak'),
+    dPeakT:  document.getElementById('dPeakT'),
+    dMass:   document.getElementById('dMass'),
+    dBody:   document.getElementById('dBody'),
+    pMass:   document.getElementById('pMass'),
+    pDose:   document.getElementById('pDose'),
+    pRatio:  document.getElementById('pRatio'),
+    pMargin: document.getElementById('pMargin'),
+    pCmax:   document.getElementById('pCmax'),
+    pLdVol:  document.getElementById('pLdVol'),
+    pLdNote: document.getElementById('pLdNote'),
+    doseMarker: document.getElementById('doseMarker'),
+    pharmNote:  document.getElementById('pharmNote'),
+    curve:   document.getElementById('curve'),
+  };
+
+  // ---------- 绑定输入 ----------
+  function bind(numEl, rangeEl, key, min, max) {
+    function apply(v, src) {
+      if (v === '' || v === null) return;
+      v = Number(v);
+      if (isNaN(v)) return;
+      v = Math.min(max, Math.max(min, v));
+      state[key] = v;
+      if (src !== 'range') rangeEl.value = v;
+      if (src !== 'num')   numEl.value = v;
+      render();
+    }
+    rangeEl.addEventListener('input', function (e) { apply(e.target.value, 'range'); });
+    numEl.addEventListener('input',  function (e) { apply(e.target.value, 'num'); });
+  }
+  bind(el.volNum, el.volRange, 'volume', 10, 5000);
+  bind(el.abvNum, el.abvRange, 'abv',   0.5, 75);
+  bind(el.wtNum,  el.wtRange,  'weight', 35, 180);
+  bind(el.dmNum,  el.dmRange,  'drinkMin', 1, 360);
+
+  el.sexSeg.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    [].forEach.call(el.sexSeg.children, function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+    state.r = Number(b.dataset.r);
+    render();
+  });
+
+
+  // ---------- 渲染结果 ----------
+  function renderResult() {
+    var bac = currentBAC();
+    var st = statusOf(bac);
+    var drinking = state.hours < drinkHours();
+
+    el.bacValue.textContent = bac.toFixed(2);
+    el.bacValue.style.color = st.color;
+    el.bacMg.textContent = Math.round(bac * 100) + ' mg/100mL';
+
+    el.badge.textContent = drinking ? st.label + ' · 饮酒中' : st.label;
+    el.badge.style.color = st.color;
+    el.badge.style.background = st.color + '1f';
+
+    el.desc.textContent = (drinking ? '饮酒进行中，浓度仍在爬升。' : '') + st.desc;
+    el.desc.style.borderLeftColor = st.color;
+
+    el.marker.style.left = Math.max(0.8, Math.min(99.2, bac / GAUGE_MAX * 100)) + '%';
+
+    // 中毒浓度
+    if (bac >= DEADLY) {
+      el.intox.textContent = '致死浓度';
+      el.intox.style.color = '#991b1b';
+      el.intoxSub.textContent = '已超 3.50 ‰，立即急救';
+    } else if (bac >= 2.50) {
+      el.intox.textContent = '重度中毒';
+      el.intox.style.color = '#ef4444';
+      el.intoxSub.textContent = '超致死线还差 ' + (DEADLY - bac).toFixed(2) + ' ‰';
+    } else if (bac >= INTOX) {
+      el.intox.textContent = '中度中毒';
+      el.intox.style.color = '#f87171';
+      el.intoxSub.textContent = '已达阈值 ' + INTOX.toFixed(2) + ' ‰';
+    } else {
+      el.intox.textContent = '未达中毒';
+      el.intox.style.color = '#5eead4';
+      el.intoxSub.textContent = '距 1.50 ‰ 还差 ' + (INTOX - bac).toFixed(2) + ' ‰';
+    }
+
+    // 时间推算：饮酒期间浓度仍在上升，不给出倒计时
+    if (drinking) {
+      el.tSober.textContent = '饮酒中';
+      el.tSober.style.color = '#7c8fa8';
+      el.tDrive.textContent = '饮酒中';
+      el.tDrive.style.color = '#7c8fa8';
+    } else {
+      el.tSober.textContent = bac <= 0.001 ? '已清醒' : fmtDur(bac / RATE);
+      el.tSober.style.color = bac <= 0.001 ? '#5eead4' : '#c9d7e6';
+
+      if (bac <= DRIVE) {
+        el.tDrive.textContent = '已达标';
+        el.tDrive.style.color = '#5eead4';
+      } else {
+        el.tDrive.textContent = fmtDur((bac - DRIVE) / RATE);
+        el.tDrive.style.color = '#c9d7e6';
+      }
+    }
+
+    // 细分数据
+    var pk = peakBAC();
+    el.dPeak.textContent = pk.toFixed(2) + ' ‰';
+    el.dPeak.style.color = pk >= INTOX ? '#f87171' : (pk >= DRUNK ? '#fb923c' : '#bfd0e2');
+    el.dPeakT.textContent = peakTime().toFixed(1) + ' h';
+    el.dMass.textContent = totalEthanol().toFixed(1) + ' g';
+    el.dBody.textContent = (bac * state.r * state.weight).toFixed(1) + ' g';
+  }
+
+  // ---------- 渲染毒理评估 ----------
+  function renderPharm() {
+    var mass   = state.volume * (state.abv / 100) * DENSITY;   // 摄入纯乙醇 g
+    var dose   = mass / state.weight;                          // g/kg 体重
+    var ratio  = dose / LD50 * 100;                            // 占 LD50 百分比
+    var margin = dose > 0 ? LD50 / dose : Infinity;
+    var cmax   = peakBAC();
+    var ldMass = LD50 * state.weight;                           // 该体重 LD50 对应纯乙醇 g
+    var ldVol  = ldMass / ((state.abv / 100) * DENSITY);        // 折算成本款酒的 ml
+
+    el.pMass.textContent = mass.toFixed(1) + ' g';
+    el.pDose.textContent = dose.toFixed(2) + ' g/kg 体重';
+
+    el.pRatio.textContent = ratio.toFixed(1) + '%';
+    el.pRatio.style.color = ratio >= 60 ? '#ef4444'
+                          : ratio >= 30 ? '#fb923c'
+                          : ratio >= 10 ? '#facc15' : '#5eead4';
+
+    el.pMargin.textContent = ratio >= 100
+      ? '已超过 LD₅₀'
+      : '安全边际 ' + (margin >= 10 ? margin.toFixed(0) : margin.toFixed(1)) + '×';
+
+    el.pCmax.textContent = cmax.toFixed(2) + ' ‰';
+
+    el.pLdVol.textContent = ldVol >= 1000
+      ? (ldVol / 1000).toFixed(1) + ' L'
+      : Math.round(ldVol) + ' ml';
+    el.pLdNote.textContent = '需 ' + ldMass.toFixed(0) + ' g 纯乙醇';
+
+    el.doseMarker.style.left = Math.max(0.8, Math.min(99.2, dose / DOSE_MAX * 100)) + '%';
+
+    var note, col;
+    if (ratio >= 70) {
+      col = '#dc2626';
+      note = '摄入量为半数致死量的 ' + ratio.toFixed(0) + '%，属致命性摄入。呼吸抑制与昏迷随时可能发生，请立即呼叫急救。';
+    } else if (ratio >= 40) {
+      col = '#ef4444';
+      note = '处于重度中毒剂量区间（LD₅₀ 的 ' + ratio.toFixed(0) + '%）。昏迷与呼吸抑制风险高，应立即送医并保持侧卧位。';
+    } else if (ratio >= 15) {
+      col = '#fb923c';
+      note = '进入危险剂量区间（LD₅₀ 的 ' + ratio.toFixed(0) + '%）。急性中毒风险显著升高，需专人看护，持续监测意识与呼吸。';
+    } else if (ratio >= 5) {
+      col = '#facc15';
+      note = '约为致死量的 ' + ratio.toFixed(1) + '%，距 LD₅₀ 尚有 ' + margin.toFixed(1) + ' 倍空间。主要风险来自中枢抑制与呕吐误吸。';
+    } else {
+      col = '#22d3ee';
+      note = '远低于致死剂量（LD₅₀ 的 ' + ratio.toFixed(1) + '%，安全边际约 ' + margin.toFixed(0) + ' 倍）。此剂量下的危害来自判断力与协调性下降，而非急性毒性。';
+    }
+    el.pharmNote.textContent = note;
+    el.pharmNote.style.borderLeftColor = col;
+  }
+
+  // ---------- 渲染代谢曲线 ----------
+  function renderCurve() {
+    var W = chartWidth(el.curve, 430, 820);
+    el.curve.setAttribute('viewBox', '0 0 ' + W + ' 340');
+    var H = 340, pl = 46, pr = 18, pt = 24, pb = 44;
+    var td = drinkHours();
+    var tPk = peakTime();
+    var cPk = peakBAC();
+    var tZero = cPk > 0 ? tPk + cPk / RATE : tPk;
+    var tEnd = Math.max(tZero + 0.8, 3);
+    var yMax = Math.max(cPk * 1.6, 0.12);
+
+    var X = function (t) { return pl + (t / tEnd) * (W - pl - pr); };
+    var Y = function (v) { return H - pb - (v / yMax) * (H - pt - pb); };
+
+    var s = '';
+
+    // 饮酒期底纹
+    var xd = X(Math.min(td, tEnd));
+    s += '<rect x="' + pl + '" y="' + pt + '" width="' + (xd - pl).toFixed(1)
+      + '" height="' + (H - pt - pb) + '" fill="#2dd4bf" fill-opacity=".055"/>';
+    s += '<line x1="' + xd.toFixed(1) + '" y1="' + pt + '" x2="' + xd.toFixed(1)
+      + '" y2="' + (H - pb) + '" stroke="#2dd4bf" stroke-opacity=".25" stroke-width="1" stroke-dasharray="3 4"/>';
+    s += '<text x="' + (pl + 6) + '" y="' + (pt + 12) + '" fill="#4fbfae" fill-opacity=".8"'
+      + ' font-size="9" font-family="system-ui">饮酒期</text>';
+    if (xd - pl > 62) {
+      s += '<text x="' + (xd + 6).toFixed(1) + '" y="' + (pt + 12) + '" fill="#3f5064"'
+        + ' font-size="9" font-family="system-ui">饮毕</text>';
+    }
+
+    // 阈值横线
+    var lines = [
+      [DRIVE,  '#facc15', '0.20 酒驾'],
+      [DRUNK,  '#fb923c', '0.80 醉驾'],
+      [INTOX,  '#ef4444', '1.50 中毒'],
+      [DEADLY, '#991b1b', '3.50 致命']
+    ];
+    lines.forEach(function (L) {
+      if (L[0] > yMax) return;
+      var y = Y(L[0]);
+      s += '<line x1="' + pl + '" y1="' + y + '" x2="' + (W - pr) + '" y2="' + y
+        + '" stroke="' + L[1] + '" stroke-opacity=".35" stroke-width="1" stroke-dasharray="4 5"/>';
+      s += '<text x="' + (W - pr) + '" y="' + (y - 5) + '" fill="' + L[1]
+        + '" fill-opacity=".75" font-size="9.5" text-anchor="end" font-family="system-ui">'
+        + L[2] + '</text>';
+    });
+
+    // 坐标轴
+    s += '<line x1="' + pl + '" y1="' + (H - pb) + '" x2="' + (W - pr) + '" y2="' + (H - pb)
+      + '" stroke="#243347" stroke-width="1"/>';
+    s += '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (H - pb)
+      + '" stroke="#243347" stroke-width="1"/>';
+
+    // x 轴刻度
+    var xStep = tEnd > 24 ? 6 : (tEnd > 14 ? 4 : (tEnd > 6 ? 2 : 1));
+    for (var t = 0; t <= tEnd + 0.001; t += xStep) {
+      var x = X(t);
+      s += '<line x1="' + x + '" y1="' + (H - pb) + '" x2="' + x + '" y2="' + (H - pb + 4)
+        + '" stroke="#2a3a4f"/>';
+      s += '<text x="' + x + '" y="' + (H - pb + 17) + '" fill="#4f6076" font-size="9.5"'
+        + ' text-anchor="middle" font-family="system-ui">' + t + 'h</text>';
+    }
+
+    // y 轴刻度
+    var yStep = yMax > 3 ? 1 : (yMax > 1.6 ? 0.5 : (yMax > 0.5 ? 0.25 : 0.05));
+    for (var vi = 0; vi <= yMax + 0.001; vi += yStep) {
+      var v = Math.round(vi * 100) / 100;
+      var yy = Y(v);
+      var lbl = (yStep >= 1) ? String(Math.round(v))
+                             : v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+      s += '<text x="' + (pl - 9) + '" y="' + (yy + 3.5) + '" fill="#4f6076" font-size="9.5"'
+        + ' text-anchor="end" font-family="system-ui">' + lbl + '</text>';
+    }
+    s += '<text x="' + (pl - 9) + '" y="' + (pt - 8) + '" fill="#3f5064" font-size="9"'
+      + ' text-anchor="end" font-family="system-ui">‰</text>';
+
+    // 采样折线
+    var N = 110, pts = [];
+    for (var k = 0; k <= N; k++) {
+      var tt = tEnd * k / N;
+      pts.push(X(tt).toFixed(1) + ',' + Y(bacAt(tt)).toFixed(1));
+    }
+    s += '<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0%" stop-color="#2dd4bf" stop-opacity=".34"/>'
+      + '<stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/></linearGradient></defs>';
+    s += '<path d="M' + pts.join(' L') + ' L' + X(tEnd).toFixed(1) + ',' + (H - pb)
+      + ' Z" fill="url(#areaGrad)"/>';
+    s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#2dd4bf" stroke-width="2.2"'
+      + ' stroke-linejoin="round" stroke-linecap="round"/>';
+
+    // 峰值点
+    if (cPk > 0.004) {
+      var pxk = X(tPk), pyk = Y(cPk);
+      s += '<circle cx="' + pxk.toFixed(1) + '" cy="' + pyk.toFixed(1) + '" r="3.5"'
+        + ' fill="#0b111b" stroke="#2dd4bf" stroke-width="2"/>';
+      s += '<text x="' + (pxk + 8).toFixed(1) + '" y="' + (pyk - 8).toFixed(1) + '" fill="#5eead4"'
+        + ' font-size="10" font-family="system-ui" stroke="#0b111b" stroke-width="3"'
+        + ' stroke-opacity=".85" paint-order="stroke">峰值 ' + cPk.toFixed(2) + ' ‰</text>';
+    }
+
+    // 当前点（可拖动）
+    {
+      var cv = bacAt(state.hours);
+      var cx = X(Math.min(state.hours, tEnd)), cy = Y(cv);
+      s += '<line x1="' + cx.toFixed(1) + '" y1="' + (H - pb) + '" x2="' + cx.toFixed(1)
+        + '" y2="' + cy.toFixed(1) + '" stroke="#ffffff" stroke-opacity=".22" stroke-width="1"'
+        + ' stroke-dasharray="3 4"/>';
+      s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="9" fill="#fff" fill-opacity=".14"/>';
+      s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5" fill="#fff"/>';
+      var lx = cx + 11, ly = cy + 3.5, anchor = 'start';
+      if (lx + 82 > W - pr) { lx = cx - 11; anchor = 'end'; }
+      // 与峰值标注贴太近时下移，避免压字
+      if (cPk > 0.004 && Math.abs(cx - pxk) < 82 && Math.abs(cy - pyk) < 26) {
+        ly = cy + 22;
+        if (ly > H - pb - 3) ly = cy - 16;
+      }
+      s += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="#fff" font-size="10.5"'
+        + ' font-weight="600" text-anchor="' + anchor + '" font-family="system-ui"'
+        + ' stroke="#0a1018" stroke-width="3.2" stroke-opacity=".85" paint-order="stroke">'
+        + '现在 ' + cv.toFixed(2) + ' \u2030</text>';
+    }
+
+    el.curve.innerHTML = s;
+    lastCurveLayout = { x0: pl, x1: W - pr, y0: H - pb, y1: pt, tEnd: tEnd };
+  }
+
+  // ---------- 拖动代谢曲线改时刻 ----------
+  var lastCurveLayout = null;
+
+  function curveTimeAt(clientX, clientY) {
+    var L = lastCurveLayout;
+    if (!L) return null;
+    var svg = el.curve;
+    var m = svg.getScreenCTM();
+    if (!m) return null;
+    var pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    var q = pt.matrixTransform(m.inverse());
+    if (q.y < L.y1 - 14 || q.y > L.y0 + 26) return null;
+    var f = (q.x - L.x0) / (L.x1 - L.x0);
+    f = Math.max(0, Math.min(1, f));
+    return Math.round(f * L.tEnd * 10) / 10;
+  }
+
+  (function bindCurveDrag() {
+    var svg = el.curve;
+    var dragging = false;
+
+    function apply(t) {
+      if (t === null || t === state.hours) return;
+      state.hours = t;
+      render();
+    }
+
+    svg.addEventListener('pointerdown', function (evt) {
+      if (!lastCurveLayout) return;
+      var t = curveTimeAt(evt.clientX, evt.clientY);
+      if (t === null) return;
+      dragging = true;
+      try { svg.setPointerCapture(evt.pointerId); } catch (e) {}
+      apply(t);
+    });
+
+    svg.addEventListener('pointermove', function (evt) {
+      if (!dragging) return;
+      var t = curveTimeAt(evt.clientX, evt.clientY);
+      if (t !== null) apply(t);
+    });
+
+    function stop(evt) {
+      if (!dragging) return;
+      dragging = false;
+      try { svg.releasePointerCapture(evt.pointerId); } catch (e) {}
+    }
+    svg.addEventListener('pointerup', stop);
+    svg.addEventListener('pointercancel', stop);
+  })();
+
+  // 让 viewBox 宽度跟随容器，保证 1:1 映射，字号不被缩放
+  function chartWidth(node, min, max) {
+    var p = node && node.parentElement;
+    var w = p ? p.clientWidth : 0;
+    if (!w) w = max;
+    return Math.max(min, Math.min(max, Math.round(w)));
+  }
+
+  // ---------- 主渲染 ----------
+  function render() {
+    renderResult();
+    renderPharm();
+    renderCurve();
+  }
+
+  // ---------- 移动端分类切换 ----------
+  (function bindTabs() {
+    var bar = document.getElementById('tabbar');
+    var cards = document.querySelectorAll('.card[data-tab]');
+    if (!bar || !cards.length) return;
+
+    function show(name) {
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle('tabcard-hidden',
+          cards[i].getAttribute('data-tab') !== name);
+      }
+      var btns = bar.querySelectorAll('button');
+      for (var j = 0; j < btns.length; j++) {
+        btns[j].classList.toggle('on',
+          btns[j].getAttribute('data-tab') === name);
+      }
+      setTimeout(render, 0);
+    }
+
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var name = b.getAttribute('data-tab');
+      if (!name) return;
+      show(name);
+      window.scrollTo(0, 0);
+    });
+
+    var mq = window.matchMedia('(max-width:900px)');
+    function sync() {
+      if (!mq.matches) {
+        for (var i = 0; i < cards.length; i++) cards[i].classList.remove('tabcard-hidden');
+        render();
+      } else {
+        var on = bar.querySelector('button.on');
+        show(on ? on.getAttribute('data-tab') : 'input');
+      }
+    }
+    if (mq.addEventListener) mq.addEventListener('change', sync);
+    else if (mq.addListener) mq.addListener(sync);
+
+    sync();
+  })();
+
+  var rzTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(render, 140);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
